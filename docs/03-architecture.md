@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for review — Phase 0 baseline |
-| Version | 0.1.0 |
+| Status | Phase 0 baseline; Phase 1 foundation implemented (in review) |
+| Version | 0.1.1 |
 | Last updated | 2026-12-24 |
 | Related | [Requirements](02-requirements.md), [Data Model](04-data-model.md), [API Specification](05-api-specification.md), [ADR-0001](adr/0001-separate-spa-and-rest-api.md) |
 
@@ -255,6 +255,50 @@ Job-Portal/
 ```
 
 Module files follow a consistent pattern (`*.model.js`, `*.module.js`, `*.controller.js`, `*.routes.js`, `*.validation.js`) so a reader can locate the interface, rules, HTTP mapping, and input schemas quickly. Exact file names may be simplified during Phase 1 as long as the module seam and ownership boundaries remain.
+
+### 8.1 Phase 1 foundation — implemented layout
+
+**Status (Phase 1, in review):** the tree above remains the target architecture. Only foundation files exist so far; `features/`, domain modules, `scripts/`, storage, and `e2e/` are Phase 2+.
+
+```text
+Job-Portal/
+├── package.json                      # root orchestration scripts only (install:all, dev:*, build, test, lint, format:check, verify)
+├── .nvmrc · .editorconfig · .gitattributes · .gitignore · .prettierrc.json · .prettierignore
+├── client/
+│   ├── index.html · vite.config.js · eslint.config.js · .env.example
+│   └── src/
+│       ├── main.jsx · App.jsx
+│       ├── components/
+│       │   ├── ErrorBoundary.jsx
+│       │   ├── layout/SiteHeader.jsx · SiteFooter.jsx
+│       │   └── ui/Button.jsx · Input.jsx · EmptyState.jsx · Toast.jsx · button-styles.js
+│       ├── context/toast-context.js · ToastProvider.jsx
+│       ├── hooks/useToast.js · useDocumentTitle.js
+│       ├── layouts/PublicLayout.jsx
+│       ├── pages/Home.jsx · Forbidden.jsx · NotFound.jsx
+│       ├── routes/AppRoutes.jsx
+│       ├── services/api.js            # Axios instance + error normalization (+ api.test.js)
+│       ├── styles/index.css           # Tailwind v4 entry + provisional neutral scaffold tokens
+│       ├── utils/cn.js
+│       └── test/setup.js · app.test.jsx · ui.test.jsx
+└── server/
+    ├── package.json · .env.example · .env.test.example · eslint.config.js · vitest.config.js · prettier config
+    ├── src/
+    │   ├── server.js                  # env validation, DB connect, listen, graceful shutdown
+    │   ├── app.js                     # Helmet/CSP, limits, request logging, routing, static SPA, error handling
+    │   ├── config/env.js · database.js
+    │   ├── lib/app-error.js
+    │   ├── middleware/request-id.js · request-logger.js · require-json.js · rate-limit.js · not-found.js · error-handler.js
+    │   └── routes/index.js · health.routes.js
+    └── tests/config/{env,database}.test.js · unit/error-handling.test.js · integration/{health,errors,static}.test.js · helpers/env.js
+```
+
+**Deviations from the planned tree (names only; seams unchanged):**
+
+- The client API client is `src/services/api.js` (planned as `src/api/http.js`) and owns the Axios instance, credential settings, and error normalization.
+- Routing lives in `src/routes/AppRoutes.jsx`; providers/composition in `src/main.jsx` + `src/App.jsx`; the shared layout in `src/layouts/PublicLayout.jsx`; header/footer in `src/components/layout/`; the error boundary in `src/components/ErrorBoundary.jsx` (no separate `src/app/` folder yet).
+- Server `config/db.js` is named `src/config/database.js`; middleware is split into small focused files; `lib/app-error.js` holds `AppError`. Phase 2 modules will add `*.model.js` / `*.module.js` / `*.controller.js` / `*.routes.js` / `*.validation.js` under `src/modules/`.
+- `DESIGN.md` does not exist yet: it is created only after the owner approves the visual direction (see [UI/UX §12](06-ui-ux-specification.md#12-visual-direction--to-be-locked-in-phase-1)).
 
 ## 9. Deliberate exclusions and trade-offs
 

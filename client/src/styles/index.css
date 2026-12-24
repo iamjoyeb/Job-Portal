@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+/*
+ * Provisional neutral scaffold tokens.
+ * These are intentionally non-branded until the Phase 1 visual direction is approved
+ * and DESIGN.md becomes the source of truth.
+ */
+@theme {
+  --font-sans:
+    'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-canvas: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eef2f5;
+  --color-ink: #17212b;
+  --color-ink-muted: #52606f;
+  --color-ink-subtle: #6b7785;
+  --color-line: #d7dee6;
+  --color-line-strong: #aab6c4;
+
+  --color-accent: #1c4f73;
+  --color-accent-hover: #153d5a;
+  --color-accent-soft: #e8f0f6;
+  --color-accent-contrast: #ffffff;
+  --color-focus: #0b6bcb;
+
+  --color-danger: #9f2d2d;
+  --color-danger-hover: #7f2323;
+  --color-danger-soft: #fbeeee;
+  --color-success: #1e6849;
+  --color-success-soft: #e8f4ee;
+
+  --radius-control: 0.625rem;
+  --radius-card: 1.125rem;
+
+  --shadow-card: 0 1px 2px rgb(23 33 43 / 0.06), 0 18px 40px -26px rgb(23 33 43 / 0.24);
+  --shadow-toast: 0 12px 32px -12px rgb(23 33 43 / 0.35);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-enter: 200ms;
+  --duration-exit: 150ms;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

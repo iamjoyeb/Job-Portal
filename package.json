@@ -1,0 +1,19 @@
+{
+  "name": "jobconnect",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JobConnect — Smart Job Portal System (client + server)",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "test": "npm run test --prefix server && npm run test --prefix client",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client",
+    "format:check": "npm run format:check --prefix server && npm run format:check --prefix client",
+    "verify": "npm run lint && npm run format:check && npm run test && npm run build"
+  }
+}

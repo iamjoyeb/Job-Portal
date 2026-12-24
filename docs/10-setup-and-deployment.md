@@ -2,16 +2,18 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for review — Phase 0 baseline (nothing is runnable yet) |
-| Version | 0.1.0 |
+| Status | Phase 0 baseline; updated with verified Phase 1 setup (in review) |
+| Version | 0.1.1 |
 | Last updated | 2026-12-24 |
 | Related | [Architecture](03-architecture.md), [Security & Privacy](07-security-and-privacy.md), [ADR-0003](adr/0003-local-disk-resume-storage.md) |
 
-## 1. Current state
+## 1. Current state (Phase 1, 24 Dec 2026)
 
-- The folder currently contains **documentation only**. No `client/`, `server/`, `package.json`, or environment files exist yet.
-- Commands and environment variables below are the **planned contract**; Phase 1 creates the real scripts and `.env.example` files and updates this document with verified output.
-- The development machine reports Node.js **v26.15.0**, npm **12.2.3**, and Git **2.56.1**. Phase 1 records the chosen Node LTS line in `.nvmrc`/`engines`, confirms compatibility, and commits lockfiles.
+- **Phase 1 foundation is implemented and in review.** `client/` and `server/` each contain a runnable app with their own `package.json` and committed `package-lock.json`; the repository root has an orchestration-only `package.json` (no root dependencies).
+- Scripts, `.env.example` files, and lockfiles described below now exist. Commands marked "Verified" were run on the build machine: Windows 11 ARM64 (Snapdragon X), Node.js **v26.15.0**, npm **12.2.3**, Git **2.56.1**. `.nvmrc` and both `engines` fields require Node `>=26`.
+- Verified: server **6 files / 46 tests**, client **3 files / 18 tests**, lint, Prettier check, production build, and headless Edge checks at 360/390/768/1024/1440 px (no overflow, no console errors, axe-core 0 violations). Full results and caveats are in [Testing §5.1](08-testing-strategy.md#51-phase-1-verification-results-24-dec-2026).
+- **Not verified here:** a live MongoDB connection. No MongoDB service was available on the build machine, so the real `/api/v1/health` `200` response against MongoDB/Atlas still needs confirmation; the `503` path, env validation, and startup failure with an unreachable database were exercised. No Python, WSL, Docker, or Redis is needed.
+- Visual direction is awaiting owner approval; `DESIGN.md` is not created yet and the client uses provisional neutral scaffold tokens.
 
 ## 2. Prerequisites
 
@@ -26,24 +28,29 @@
 
 No Python, Docker, Redis, or external cloud account is required for local development. On Windows, `bcrypt` usually installs a prebuilt binary; if native installation fails, Phase 1 decides whether to pin a compatible version or use the compatible `bcryptjs` implementation (same API; documented in Phase 1 summary).
 
-## 3. Planned repository scripts
+## 3. Repository scripts
 
-Each app owns its dependencies and lockfile; there is no root workspace requirement. Optional root orchestration may be added in Phase 1.
+Each app owns its dependencies and lockfile; there is no root workspace. The root `package.json` only orchestrates scripts (`install:all`, `dev:server`, `dev:client`, `build`, `test`, `lint`, `format:check`, `verify`) and has no dependencies.
 
 | Location | Command | Availability | Purpose |
 | --- | --- | --- | --- |
-| `server/` | `npm install` | Phase 1 | Install API dependencies |
-| `server/` | `npm run dev` | Phase 1 | Start API with nodemon on `PORT` |
+| `server/` | `npm install` | Phase 1 (verified) | Install API dependencies |
+| `server/` | `npm run dev` | Phase 1 (verified) | Start API with nodemon on `PORT` |
 | `server/` | `npm start` | Phase 1 | Start API without watch mode |
-| `server/` | `npm test` | Phase 1 | Unit + integration tests against the test DB |
+| `server/` | `npm test` | Phase 1 (verified) | Vitest unit + integration tests (no live DB required in Phase 1) |
+| `server/` | `npm run test:watch` / `npm run test:coverage` | Phase 1 | Watch mode / coverage run |
+| `server/` | `npm run lint` / `npm run format:check` | Phase 1 (verified) | ESLint / Prettier check |
 | `server/` | `npm run seed:admin` | Phase 2 | Create the seeded Administrator if missing (idempotent) |
 | `server/` | `npm run seed:demo` | Phase 8 | Populate fictitious demo data in a non-production DB |
-| `client/` | `npm install` | Phase 1 | Install SPA dependencies |
-| `client/` | `npm run dev` | Phase 1 | Start Vite dev server on `http://localhost:5173` |
-| `client/` | `npm run build` | Phase 1 | Production build to `client/dist` |
-| `client/` | `npm run preview` | Phase 1 | Preview the production build locally |
-| `client/` | `npm test` | Phase 1 | Component tests |
-| `client/` | `npm run lint` | Phase 1 | Lint client (server has a matching lint script) |
+| `client/` | `npm install` | Phase 1 (verified) | Install SPA dependencies |
+| `client/` | `npm run dev` | Phase 1 (verified) | Start Vite dev server on `http://localhost:5173` |
+| `client/` | `npm run build` | Phase 1 (verified) | Production build to `client/dist` |
+| `client/` | `npm run preview` | Phase 1 (verified) | Preview the production build locally |
+| `client/` | `npm test` | Phase 1 (verified) | Component tests (Vitest + RTL) |
+| `client/` | `npm run test:watch` / `npm run test:coverage` | Phase 1 | Watch mode / coverage run |
+| `client/` | `npm run lint` / `npm run format:check` | Phase 1 (verified) | ESLint / Prettier check |
+| root | `npm run install:all` | Phase 1 | Install `server/` then `client/` dependencies |
+| root | `npm run verify` | Phase 1 (verified) | `lint` → `format:check` → `test` (both apps) → `build` (client) |
 | `e2e/` or root | `npm run test:e2e` | Phase 8 | Playwright critical journeys |
 
 ## 4. Environment variables
@@ -99,42 +106,52 @@ ADMIN_PASSWORD=replace-with-a-strong-unique-password
 
 - `NODE_ENV=test`; `MONGODB_URI` ends with `_test`; test-only `JWT_SECRET`; `UPLOAD_DIR` inside a temp test folder; high rate limits except dedicated rate-limit tests. `server/.env.test.example` is committed; the real file is gitignored.
 
-## 5. Local development setup (planned)
+## 5. Local development setup
 
-1. **Get the code:** open `C:\Users\DEV\Desktop\Projects\Job-Portal` (or clone the repository once Phase 1 creates it).
-2. **Database:** start local MongoDB (`mongodb://127.0.0.1:27017/jobconnect`) or create an Atlas cluster, database user, and network access entry.
-3. **Server:**
-   - `cd server`
-   - `npm install`
-   - `Copy-Item .env.example .env` and fill `JWT_SECRET`, `ADMIN_*`, and `MONGODB_URI`.
-   - `npm run seed:admin` (Phase 2+)
-   - `npm run dev` → API on `http://localhost:5000`, health at `http://localhost:5000/api/v1/health`.
-4. **Client (second terminal):**
-   - `cd client`
-   - `npm install`
-   - `npm run dev` → open `http://localhost:5173`.
-5. **Verify the proxy:** requests to `http://localhost:5173/api/v1/health` are proxied by Vite to Express; cookies are first-party on `localhost:5173`.
+Environment verified in Phase 1: Windows 11 ARM64 (Snapdragon X), PowerShell, Node.js v26.15.0, npm 12.2.3, Git 2.56.1. No Python, WSL, Docker, or Redis is required.
 
-In Phase 1 the documented flow will be verified from a clean install, and this section will be updated with the exact successful commands and any Windows-specific notes.
+1. **Get the code:** `git clone <repository-url>` and open the project folder (or work in the existing local checkout).
+2. **Install dependencies (verified):** from the repository root, `npm run install:all` (runs `npm install` in `server/` and `client/`). Each app keeps its own `package-lock.json`.
+3. **Database:** start a local MongoDB server (Community Edition, service or `mongod`) at `mongodb://127.0.0.1:27017/jobconnect`, or create an Atlas cluster/database user/network entry and use its SRV URI including the database name.
+4. **Configure and start the server:**
+   - `Copy-Item server/.env.example server/.env`, then edit `server/.env` and replace the placeholders: `MONGODB_URI`, a 64+ hex `JWT_SECRET`, and `ADMIN_*` values. Generate a secret with:
+     ```powershell
+     node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+     ```
+   - **Placeholders intentionally fail validation** at startup with a message naming the invalid variables. Validation also rejects a `NODE_ENV=test` database whose name does not end in `_test` and never prints secret values.
+   - From the repository root run `npm run dev:server` (nodemon) or `npm start --prefix server` → API on `http://localhost:5000`, health at `http://localhost:5000/api/v1/health`.
+   - With a valid config but MongoDB unreachable, the server creates `UPLOAD_DIR`, logs the connection error, and exits with code 1; when Express is running with a disconnected database, `/api/v1/health` returns `503 SERVICE_UNAVAILABLE`.
+5. **Start the client (second terminal):** from the repository root run `npm run dev:client` → open `http://localhost:5173`. Vite serves the SPA on port 5173 (strict) and proxies `/api` to `http://localhost:5000`.
+6. **Verify the proxy:** `http://localhost:5173/api/v1/health` is proxied by Vite to Express; cookies are first-party on `localhost:5173`. The Vite proxy hop was verified with the API running against a stubbed DB status on the build machine; the direct MongoDB-backed `200` is the remaining manual check.
+7. **Verify everything (verified):** from the root run `npm run verify` (lint → format check → both test suites → client build). Phase 1 result: **64 tests passing** (46 server + 18 client), lint/format clean, build succeeds.
+
+**PowerShell note:** use `Copy-Item` for file copies and put secrets in `server/.env` rather than inline `VAR=value command` syntax, which PowerShell does not support.
 
 **Admin sign-in (Phase 2+):** use the `ADMIN_EMAIL` / `ADMIN_PASSWORD` values from `.env`; the seed script can be rerun safely and will not duplicate or overwrite an existing Administrator.
 
 ## 6. How same-origin development and production work
 
-**Development:** Vite proxies `/api` to Express so the browser only talks to `http://localhost:5173` (planned `vite.config.js`):
+**Development:** Vite proxies `/api` to Express so the browser only talks to `http://localhost:5173` (implemented in `client/vite.config.js`):
 
 ```js
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
+    port: 5173,
+    strictPort: true,
     proxy: {
       '/api': { target: 'http://localhost:5000', changeOrigin: true },
     },
   },
+  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.js'], /* … */ },
 });
 ```
 
-The Axios client uses `baseURL: '/api/v1'` and `withCredentials: true`. No CORS configuration is needed, and the auth cookie is set for `localhost` on port 5173.
+The Axios instance in `client/src/services/api.js` uses `baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1'`, `withCredentials: true`, and a 15-second timeout; it normalizes the documented error envelope and network/timeout/cancel failures into an `ApiError`. No CORS configuration is needed, and the auth cookie is set for `localhost` on port 5173.
 
 **Production:** `npm run build` in `client/` produces `client/dist`. Express serves it with `express.static` and returns `index.html` for non-API `GET` routes (SPA fallback). API routes remain under `/api/v1`; unknown `/api` paths return JSON 404. Cookies are first-party on the deployed HTTPS domain with `Secure`.
 
@@ -172,6 +189,8 @@ NODE_ENV=production npm start --prefix server
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Server exits at startup mentioning env | Missing/invalid variable (e.g., `MONGODB_URI`, short `JWT_SECRET`) | Fill `server/.env` from `.env.example`; use a 64+ hex secret |
+| Server exits after ~5 s with `Could not connect to MongoDB` / `ECONNREFUSED` | Env validation passed but MongoDB is not running or the URI is wrong | Start local MongoDB or fix `MONGODB_URI` / Atlas access |
+| Server exits stating the test database must end with `_test` | `NODE_ENV=test` with a non-test database name | Point `MONGODB_URI` at a database whose name ends in `_test` |
 | `/api/v1/health` returns 503 `SERVICE_UNAVAILABLE` | MongoDB not running or wrong URI | Start local MongoDB or fix `MONGODB_URI`; for Atlas check IP allowlist and credentials |
 | Login appears successful but session is lost; API calls return 401 | Client calling API on a different origin/port without the Vite proxy; cookies blocked | Use relative `/api/v1` base URL and Vite proxy in dev; in production serve SPA and API from the same origin |
 | 401 only after deploying behind a proxy | Cookie `Secure` mismatch or mixed HTTP/HTTPS | Ensure HTTPS and `NODE_ENV=production`; confirm `trust proxy` setting |
@@ -193,8 +212,8 @@ NODE_ENV=production npm start --prefix server
 
 ## 10. Git workflow and Windows notes
 
-- Phase 1 initializes Git with `main` as the stable branch. Each phase uses a branch like `phase/1-foundation`; it is merged into `main` only after the exit gate, then tagged (`phase-1`, …, `v1.0.0`). Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
-- Commit `.env.example`, lockfiles, docs, and source. Never commit `.env`, `.env.test`, `server/uploads/`, `node_modules/`, `client/dist/`, coverage, Playwright reports, or editor/OS junk.
-- On Windows PowerShell, use `Copy-Item` for file copies and set secrets through `.env` files rather than inline `VAR=value command` syntax. Scripts that differ by platform are documented in Phase 1.
+- Git is initialized: `main` holds the Phase 0 documentation baseline (`285d8d4`), and Phase 1 work is on `phase/1-foundation`. Each phase uses a branch like `phase/2-auth`; it is merged into `main` only after the exit gate, then tagged (`phase-1`, …, `v1.0.0`). Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- Commit `.env.example`, `.env.test.example`, lockfiles, docs, and source. Never commit `.env`, other `.env.*` files, `server/uploads/`, `server/tests/.tmp/`, `node_modules/`, `client/dist/`, coverage, Playwright reports, or editor/OS junk. Local agent tooling (`.agents/`) is ignored and is not part of the application.
+- On Windows PowerShell, use `Copy-Item` for file copies and set secrets through `.env` files rather than inline `VAR=value command` syntax. Commands above were run on PowerShell (Node 26, npm 12). No WSL or Python is required.
 - Before every commit: run lint, tests, and build for touched apps; check `git status` for secrets/uploads; update docs if contracts changed.
 

@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for review — Phase 0 baseline |
-| Version | 0.1.0 |
+| Status | Phase 0 baseline; Phase 1 verification recorded (in review) |
+| Version | 0.1.1 |
 | Last updated | 2026-12-24 |
 | Related | [Requirements](02-requirements.md), [Architecture](03-architecture.md), [API Specification](05-api-specification.md), [Roadmap](09-roadmap-and-phases.md) |
 
@@ -56,6 +56,36 @@
 | 6 | Apply gates (published job, active resume, duplicate, withdrawn reapply); snapshot immutability; status transition matrix; withdraw rules; concurrent transition guard; cross-Recruiter/cross-Applicant access; resume downloads; applicant/application component tests; start of E2E specs |
 | 7 | Stats counts accurate with fixtures; user search/filter/pagination; suspend/reactivate seeker and recruiter side effects (`jobsClosed`), admin cannot be suspended; remove/restore job visibility and edit rules; admin application list/detail read-only + resume download; admin page smoke tests |
 | 8 | Full unit/integration/component rerun; three Playwright journeys; security checklist cases; accessibility/keyboard passes; Lighthouse targets; manual cross-browser pass; seed and deployment smoke checks |
+
+### 5.1 Phase 1 verification results (24 Dec 2026)
+
+Environment: Windows 11 ARM64 (Snapdragon X), Node v26.15.0, npm 12.2.3, Git 2.56.1. Commands run from the repository root unless noted.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint | `npm run lint` | Pass — ESLint clean for `server/` and `client/` |
+| Formatting | `npm run format:check` | Pass — Prettier reports all matched files formatted |
+| Server tests | `npm test --prefix server` | Pass — **6 files, 46 tests** |
+| Client tests | `npm test --prefix client` | Pass — **3 files, 18 tests** |
+| Production build | `npm run build` | Pass — Vite build to `client/dist` (`index.html` 0.73 kB; CSS 30.14 kB / 6.45 kB gzip; JS 444.92 kB / 144.37 kB gzip) |
+| Root aggregate | `npm run verify` | Pass — lint → format:check → test → build |
+
+**Server tests (46):** environment schema (defaults, required values, secret/DB-name guards, `_test` suffix rule, no secret echo in messages), database status helper, error-envelope mapping (`AppError`, Zod `422`, hidden internals/stack handling, headers-already-sent delegation), JSON content-type enforcement (`415`), integration behaviour (unknown API/`/api`/non-API 404s, `400 MALFORMED_JSON`, `413 PAYLOAD_TOO_LARGE` over 100 KB, trust-proxy handling), `/api/v1/health` (`200` connected envelope with baseline security headers, `503 SERVICE_UNAVAILABLE` without leaking internals, exempt from rate limiting), and production static serving (SPA fallback with `no-cache`, immutable hashed assets, missing assets and API routes stay JSON 404, HSTS/upgrade-insecure-requests only in production). No test requires a live MongoDB server.
+
+**Client tests (18):** Home scaffold rendering (landmarks, branding, honest disabled search preview), Forbidden and Not Found routing including unknown routes, Not Found → Home navigation, skip-link focus, hash navigation, `Button` variants/pending state, `Input` label/hint/error wiring, `EmptyState`, accessible toast announce/dismiss, Axios same-origin base URL + credentials, documented error-envelope normalization, fallbacks for non-envelope errors, network/timeout/cancel normalization, interceptor adapter failures, and `fetchHealth` envelope unwrapping.
+
+**Browser checks (headless Edge, 24 Dec 2026):** run against the Vite dev server (`/api` proxy) and against a production build served by Express, with **database status stubbed** (see caveat below).
+
+- **Viewports 360, 390, 768, 1024, 1440 px:** `scrollWidth === innerWidth` (no horizontal overflow); one `h1`, one `main`, one `header`, one `footer`; preview search inputs and button remain disabled; keyboard order starts at "Skip to main content" and moves focus to `<main id="main-content">`; next Tab reaches the hero link.
+- **axe-core** (WCAG 2.0/2.1/2.2 A/AA + best-practice tags): **0 violations** on Home at 360/768/1440 and on Forbidden and Not Found at 360.
+- **Console diagnostics:** **0 console errors, 0 page errors, 0 failed requests** across all browser runs.
+- **Server/API smoke (via stub):** `/api/v1/health` → `200 {"data":{"status":"ok","database":"connected"}}`; security headers present (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer policy, permissions policy, no `X-Powered-By`); unknown API route and `/api` → JSON `404 NOT_FOUND`; 110 KB JSON body → `413 PAYLOAD_TOO_LARGE`; Vite proxy to `/api/v1/health` → `200`; production SPA fallback → `200 text/html`, `Cache-Control: no-cache`, HSTS present; hashed asset → `200` with `public, max-age=31536000, immutable`; missing asset → JSON `404` with `no-store`; unknown route under production renders Not Found; `prefers-reduced-motion: reduce` yields `scroll-behavior: auto`.
+
+**Caveats (carry into review):**
+
+- **Live MongoDB was not verified.** No MongoDB service existed on the build machine and a downloaded `mongod.exe` could not start on the ARM64 host (missing x64 VC++ runtime); WSL/Python were not used. Browser, proxy, static-serving, and health-smoke checks therefore used a temporary stub for the database status only; the real Express app, middleware, routes, and built SPA were exercised. The real `200` connected response against MongoDB/Atlas remains to be confirmed during review. Startup failure with an unreachable MongoDB (`ECONNREFUSED`, exit code 1 after ~5.6 s) and env-validation failure (clear messages, exit code 1) were verified.
+- **Dependency audit:** server `npm audit --omit=dev` → 0 vulnerabilities; client `npm audit` → 0 vulnerabilities; full server audit (development deps) → 2 moderate advisories via the `nodemon` → `minimatch` chain (no production dependency affected; tracked for resolution or documented acceptance).
+- **Visual direction is not approved yet;** the UI exercised above is the provisional neutral scaffold, and no `DESIGN.md` exists.
 
 ## 6. Critical scenario matrix
 
@@ -133,19 +163,19 @@ Each row is a required test case (or small set of cases) by Phase 8; phases add 
 
 Bugs found during a phase are fixed in that phase when S1/S2; S3/S4 are recorded and prioritized before Phase 8.
 
-## 9. Planned test commands
+## 9. Test commands
 
-These scripts are created in Phase 1 and may be refined, but the intent is fixed:
+These scripts were created in Phase 1 and may be refined later, but the intent is fixed (results in §5.1):
 
 | Location | Command | Purpose |
 | --- | --- | --- |
-| `server/` | `npm test` | All backend unit + integration tests (uses test DB) |
-| `server/` | `npm run test:unit` / `npm run test:integration` | Focused runs |
+| `server/` | `npm test` | All backend unit + integration tests (no live DB required in Phase 1) |
+| `server/` | `npm run test:watch` / `npm run test:coverage` | Focused watch mode / coverage run |
 | `client/` | `npm test` | Component tests (Vitest + RTL) |
-| `client/` | `npm run test:watch` | Local watch mode |
-| `e2e/` or root | `npm run test:e2e` | Playwright journeys (Phase 8) |
+| `client/` | `npm run test:watch` / `npm run test:coverage` | Local watch mode / coverage run |
 | `client/` | `npm run lint`, `npm run build` | Static checks + production build |
-| root (optional) | `npm run verify` | Runs lint, builds, backend tests, and component tests in sequence |
+| `e2e/` or root | `npm run test:e2e` | Playwright journeys (Phase 8) |
+| root | `npm run verify` | Runs lint, format check, both test suites, and the client production build in sequence |
 
 Test environment values live in `server/.env.test` (gitignored) with a committed `.env.test.example` showing names only. The test setup clears the test database and temp upload directory; it refuses to run if `MONGODB_URI` does not end with `_test`.
 

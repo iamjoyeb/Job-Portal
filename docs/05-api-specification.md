@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for review — Phase 0 baseline |
-| Version | 0.1.0 (API prefix `/api/v1`) |
+| Status | Phase 0 baseline; Phase 1 foundation implemented (in review) |
+| Version | 0.1.1 (API prefix `/api/v1`) |
 | Last updated | 2026-12-24 |
 | Related | [Requirements](02-requirements.md), [Architecture](03-architecture.md), [Data Model](04-data-model.md), [Security & Privacy](07-security-and-privacy.md) |
 
@@ -12,7 +12,7 @@
 - **Base path:** `/api/v1`. All endpoints below are relative to it.
 - **Format:** JSON (UTF-8) for requests/responses unless noted. Resume upload is `multipart/form-data` with one field `resume`; Resume downloads are `application/pdf` streams.
 - **Authentication:** a signed JWT in the cookie `jobconnect_token` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production, max age 1 day). Browsers send it automatically; Axios uses `withCredentials: true`. No `Authorization` header is used in the normal flow.
-- **Content type:** endpoints that accept a JSON body require `Content-Type: application/json`; form-encoded or other non-JSON bodies sent to them are rejected with `415 UNSUPPORTED_MEDIA_TYPE`. Malformed JSON returns `400 MALFORMED_JSON`. Bodyless action and `DELETE` endpoints do not require a content type.
+- **Content type:** endpoints that accept a JSON body require `Content-Type: application/json`; form-encoded or other non-JSON bodies sent to them are rejected with `415 UNSUPPORTED_MEDIA_TYPE`. Malformed JSON returns `400 MALFORMED_JSON`. JSON bodies are limited to 100 KB; larger bodies return `413 PAYLOAD_TOO_LARGE`. Bodyless action and `DELETE` endpoints do not require a content type.
 - **IDs:** responses expose `id` (24-character hex string). Malformed path IDs are treated as not found and return the resource's `404` code; malformed query IDs return `422 VALIDATION_ERROR`.
 - **Timestamps:** ISO 8601 UTC strings, e.g. `2026-12-24T09:30:00.000Z`. Experience dates are `YYYY-MM`.
 - **Input safety:** Zod schemas strip unknown fields. Ownership, role, status (except create's `draft|published`), `company`, `postedBy`, `recruiter`, `applicant`, `resume` snapshot, and history fields are never writable from client input.
@@ -349,7 +349,7 @@ All endpoints require role **Administrator**. No endpoint lets an Administrator 
 
 ### 3.10 Health
 
-**GET `/health`** — Public. `200 { "data": { "status": "ok", "database": "connected" } }` when the API is running and MongoDB is connected; otherwise `503` with `{ "error": { "code": "SERVICE_UNAVAILABLE", "message": "Database unavailable" } }`. Not rate limited.
+**GET `/health`** — Public. `200 { "data": { "status": "ok", "database": "connected" } }` when the API is running and MongoDB is connected; otherwise `503` with `{ "error": { "code": "SERVICE_UNAVAILABLE", "message": "Database unavailable" } }`. Not rate limited. The Phase 1 implementation adds `Cache-Control: no-store` and never exposes the connection string or database error details.
 
 ## 4. Error codes
 
@@ -380,6 +380,7 @@ All errors use the envelope in §1. Codes are stable identifiers; messages may b
 | 409 | `ALREADY_APPLIED` | Application already exists for this Job Posting (including after Withdrawn/Rejected) |
 | 409 | `INVALID_STATUS_TRANSITION` | Application Status move not allowed from its current status |
 | 409 | `CANNOT_SUSPEND_ADMIN` | Attempt to suspend an Administrator account |
+| 413 | `PAYLOAD_TOO_LARGE` | JSON request body exceeds the 100 KB limit |
 | 413 | `FILE_TOO_LARGE` | Resume exceeds 5 MB or Multer limit |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON endpoint called without `application/json` |
 | 422 | `VALIDATION_ERROR` | Zod/input validation failure; includes `details` |

@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Environment files (examples are committed)
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Private runtime uploads
+server/uploads/
+server/tests/.tmp/
+
+# Build output
+dist/
+client/dist/
+build/
+
+# Test output and coverage
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.suo
+*.user
+
+# Local agent tooling (not part of the application)
+.agents/

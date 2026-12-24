@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for review — Phase 0 baseline; visual direction intentionally not locked |
-| Version | 0.1.0 |
+| Status | Draft for review — Phase 0 baseline; visual direction awaiting owner approval |
+| Version | 0.1.1 |
 | Last updated | 2026-12-24 |
 | Related | [Requirements](02-requirements.md), [API Specification](05-api-specification.md), [PRODUCT.md](../PRODUCT.md), [GLOSSARY.md](../GLOSSARY.md) |
 
@@ -325,13 +325,17 @@ Motion in JobConnect is **purposeful, brief, and subordinate to the task**. Fram
 
 ## 12. Visual direction — to be locked in Phase 1
 
-**Status:** not locked. No palette, typeface, logo, or visual motif has been chosen because the project owner has not supplied aesthetic preferences, and guessing would produce a generic template. This section records the brief that the visual-direction step must satisfy; the chosen direction will be written to `DESIGN.md` (tokens + component rules) and confirmed before UI screens are built.
+**Status (Phase 1, 24 Dec 2026): awaiting explicit owner approval — not locked.** No palette, typeface, logo, or visual motif is final. The Phase 1 review presents a recommended direction grounded in this brief for the owner to approve or adjust; `DESIGN.md` (tokens + component rules) will be written and the client tokens updated only after that approval.
+
+- **Proposed direction (not locked):** a warm, typographic "public noticeboard / civic record" look — paper-toned canvas, ink text, a single confident cobalt accent, decisive type-led hierarchy, minimal shadows, honest placeholders. Final palette, typeface, layout, component, motion, and accessibility details are in the Phase 1 review message and are not yet recorded in `DESIGN.md`.
+- **Current client state:** provisional, non-branded neutral scaffold tokens in `client/src/styles/index.css` (neutral slate/blue palette, system UI font, `Button`/`Input`/`EmptyState`/toast foundations, neutral homepage scaffold). These exist so the foundation can run and be tested; they are expected to be replaced when the direction is approved.
+- **Tooling note:** the `impeccable` design-engine CLI could not run on the Windows ARM64 build machine (missing runtime DLL / `STATUS_DLL_NOT_FOUND`). The direction was shaped manually against the skill's written guidance and this document's brief; the concept-seed/decision-page tooling was not executed and should be disclosed as such in the Phase 1 review.
 
 **Process**
 
 1. In Phase 1, after docs approval, run a short visual-direction discovery (using the `impeccable` skill's shape/new-work flow) grounded in the real product: three roles, job discovery, applications, and dashboards with no logos or photos.
 2. Present the selected direction and record `DESIGN.md`: color tokens (including status semantics), typography scale and font loading, spacing, radii, borders/elevation, icon style, focus ring, motion tokens, and representative component treatments.
-3. Get explicit confirmation; only then build UI screens. Until then, Phase 1 uses neutral, low-commitment scaffold styles and no custom brand assets.
+3. Get explicit confirmation; only then build UI screens. Until then, Phase 1 uses neutral, low-commitment scaffold styles and no custom brand assets. **Approval log:** 24 Dec 2026 — proposal presented with the Phase 1 review; awaiting owner decision.
 
 **Brand character to express**
 

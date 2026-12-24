@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for review — Phase 0 in review, Phases 1–8 not started |
-| Version | 0.1.0 |
+| Status | Phase 0 complete (baseline adopted); Phase 1 in review — foundation built, visual direction awaiting owner approval; Phases 2–8 not started |
+| Version | 0.1.1 |
 | Last updated | 2026-12-24 |
 | Related | [Requirements](02-requirements.md), [Architecture](03-architecture.md), [Testing Strategy](08-testing-strategy.md), [Setup & Deployment](10-setup-and-deployment.md) |
 
@@ -20,8 +20,8 @@
 
 | Phase | Name | Status | Key outcome |
 | --- | --- | --- | --- |
-| 0 | Documentation & alignment | **In review** | This document set, ready for approval and assumption confirmation |
-| 1 | Foundation & visual direction | Not started | Runnable client + server skeleton, tooling, approved `DESIGN.md` |
+| 0 | Documentation & alignment | **Complete** | This document set; baseline adopted for Phase 1 (assumptions A1–A12 carried forward for owner confirmation) |
+| 1 | Foundation & visual direction | **In review** | Runnable client + server skeleton, tooling, and tests built; visual-direction proposal awaiting owner approval (`DESIGN.md` pending) |
 | 2 | Authentication & access control | Not started | Register / sign in / sign out, sessions, role guards, seeded Admin |
 | 3 | Profiles, resume & company | Not started | Job Seeker profile + PDF Resume, Recruiter Company Profile |
 | 4 | Job Posting lifecycle | Not started | Recruiter CRUD/publish/close/reopen/delete + public job pages |
@@ -62,6 +62,16 @@
 **Explicitly not in Phase 1:** User model, login/register, domain collections, job data, uploads.
 
 **Exit gate:** both apps run from documented commands; tests/lint/build pass; `DESIGN.md` approved; docs updated; demo shown.
+
+**Delivery status (24 Dec 2026): In review — foundation built; exit gate not yet fully met.**
+
+- Done: Git repository (`main` = Phase 0 baseline `285d8d4`; work on `phase/1-foundation`), ignore/config files, Express API foundation (Zod env validation, Mongoose connection helper, `/api/v1/health`, centralized 404/error envelopes, Helmet/CSP, rate limits, JSON body limit, trust-proxy handling, production SPA static serving), React/Vite/Tailwind client foundation (routes `/`, `/forbidden`, `/not-found`, unknown → Not Found; Axios instance; `PublicLayout`; `Button`/`Input`/`EmptyState`/Toast foundations; provisional neutral Home scaffold), root orchestration scripts, and README/docs updates.
+- Verified: server 6 files / 46 tests, client 3 files / 18 tests, lint, Prettier, production build, and headless Edge checks at 360/390/768/1024/1440 px (no overflow, 0 console errors, axe-core 0 violations) — see [Testing §5.1](08-testing-strategy.md#51-phase-1-verification-results-24-dec-2026).
+- Open before the exit gate is accepted:
+  1. Owner explicitly approves the visual direction; then `DESIGN.md` is written, final tokens/typography/components are implemented (replacing the provisional neutral tokens), and checks are rerun.
+  2. Live MongoDB-backed `/api/v1/health` `200` is confirmed on a machine with MongoDB/Atlas (not verifiable on the build machine; behaviour up to the DB-status boundary was tested with automated tests and a stub).
+  3. Owner accepts the Phase 1 exit gate.
+- Scope guard honoured: no User model, auth, domain collections, job data, or uploads were added.
 
 ### Phase 2 — Authentication & access control
 
@@ -207,8 +217,9 @@ If the internship window is shorter, cut S3/S4 polish and optional E2E first (wi
 
 ## 8. What happens next
 
-1. You review this documentation set and reply with approval or requested changes.
-2. You confirm assumptions **A1–A12** (or state which ones change) and the language choice (JavaScript ESM is assumed).
-3. I update docs for any changes and mark Phase 0 complete.
-4. Phase 1 begins: repository setup, runnable client/server skeleton, tooling, tests, and visual-direction shaping.
+1. Owner reviews the Phase 1 delivery report and the proposed visual direction.
+2. Owner approves — or requests changes to — the visual direction (concept, palette, typography, layout, component treatments, motion, accessibility). `DESIGN.md` is created only after that approval, and the final tokens/primitives replace the provisional neutral scaffold.
+3. Owner confirms or corrects assumptions **A1–A12** and the JavaScript ESM choice carried forward from Phase 0.
+4. The live MongoDB-backed health check is confirmed on a machine with MongoDB/Atlas, and the Phase 1 exit gate is accepted.
+5. Phase 2 (Authentication & access control) begins only on the owner's explicit go-ahead.
 
