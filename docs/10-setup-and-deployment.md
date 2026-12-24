@@ -49,6 +49,7 @@ Each app owns its dependencies and lockfile; there is no root workspace. The roo
 | `client/` | `npm test` | Phase 1 (verified) | Component tests (Vitest + RTL) |
 | `client/` | `npm run test:watch` / `npm run test:coverage` | Phase 1 | Watch mode / coverage run |
 | `client/` | `npm run lint` / `npm run format:check` | Phase 1 (verified) | ESLint / Prettier check |
+| root | `npm run dev` | Phase 1 | Start API and SPA together via `scripts/dev.mjs`; `Ctrl+C` stops both. Preflights dependencies and `server/.env` |
 | root | `npm run install:all` | Phase 1 | Install `server/` then `client/` dependencies |
 | root | `npm run verify` | Phase 1 (verified) | `lint` → `format:check` → `test` (both apps) → `build` (client) |
 | `e2e/` or root | `npm run test:e2e` | Phase 8 | Playwright critical journeys |
@@ -113,15 +114,14 @@ Environment verified in Phase 1: Windows 11 ARM64 (Snapdragon X), PowerShell, No
 1. **Get the code:** `git clone <repository-url>` and open the project folder (or work in the existing local checkout).
 2. **Install dependencies (verified):** from the repository root, `npm run install:all` (runs `npm install` in `server/` and `client/`). Each app keeps its own `package-lock.json`.
 3. **Database:** start a local MongoDB server (Community Edition, service or `mongod`) at `mongodb://127.0.0.1:27017/jobconnect`, or create an Atlas cluster/database user/network entry and use its SRV URI including the database name.
-4. **Configure and start the server:**
+4. **Configure the server:**
    - `Copy-Item server/.env.example server/.env`, then edit `server/.env` and replace the placeholders: `MONGODB_URI`, a 64+ hex `JWT_SECRET`, and `ADMIN_*` values. Generate a secret with:
      ```powershell
      node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
      ```
    - **Placeholders intentionally fail validation** at startup with a message naming the invalid variables. Validation also rejects a `NODE_ENV=test` database whose name does not end in `_test` and never prints secret values.
-   - From the repository root run `npm run dev:server` (nodemon) or `npm start --prefix server` → API on `http://localhost:5000`, health at `http://localhost:5000/api/v1/health`.
    - With a valid config but MongoDB unreachable, the server creates `UPLOAD_DIR`, logs the connection error, and exits with code 1; when Express is running with a disconnected database, `/api/v1/health` returns `503 SERVICE_UNAVAILABLE`.
-5. **Start the client (second terminal):** from the repository root run `npm run dev:client` → open `http://localhost:5173`. Vite serves the SPA on port 5173 (strict) and proxies `/api` to `http://localhost:5000`.
+5. **Start both apps:** from the repository root run `npm run dev` (launcher in `scripts/dev.mjs`). It checks that `server/node_modules` and `client/node_modules` exist and that `server/.env` (or `MONGODB_URI` + `JWT_SECRET` in the environment) is present, then starts the API (`http://localhost:5000`) and the SPA (`http://localhost:5173`). `Ctrl+C` stops both; if either process exits, the launcher stops the other. Open `http://localhost:5173`. Prefer separate terminals? Run `npm run dev:server` and `npm run dev:client` (or `npm start --prefix server` for the API without watch mode).
 6. **Verify the proxy:** `http://localhost:5173/api/v1/health` is proxied by Vite to Express; cookies are first-party on `localhost:5173`. The Vite proxy hop was verified with the API running against a stubbed DB status on the build machine; the direct MongoDB-backed `200` is the remaining manual check.
 7. **Verify everything (verified):** from the root run `npm run verify` (lint → format check → both test suites → client build). Phase 1 result: **64 tests passing** (46 server + 18 client), lint/format clean, build succeeds.
 
@@ -188,6 +188,9 @@ NODE_ENV=production npm start --prefix server
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
+| `[dev] server/.env is missing` when running `npm run dev` at the root | No `server/.env` and no inline `MONGODB_URI`/`JWT_SECRET` | Copy `server/.env.example` to `server/.env` and fill the values (§5) |
+| `[dev] Dependencies are not installed yet` when running `npm run dev` at the root | `server/node_modules` or `client/node_modules` is missing (root `npm install` alone does not install app dependencies) | Run `npm run install:all` from the repository root |
+| `Missing script: "dev"` when running `npm run dev` at the root | The checkout does not include the root launcher (`scripts/dev.mjs` added on the latest `main`) | Pull the latest `main`, or run `npm run dev:server` and `npm run dev:client` in separate terminals |
 | Server exits at startup mentioning env | Missing/invalid variable (e.g., `MONGODB_URI`, short `JWT_SECRET`) | Fill `server/.env` from `.env.example`; use a 64+ hex secret |
 | Server exits after ~5 s with `Could not connect to MongoDB` / `ECONNREFUSED` | Env validation passed but MongoDB is not running or the URI is wrong | Start local MongoDB or fix `MONGODB_URI` / Atlas access |
 | Server exits stating the test database must end with `_test` | `NODE_ENV=test` with a non-test database name | Point `MONGODB_URI` at a database whose name ends in `_test` |

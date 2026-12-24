@@ -25,14 +25,14 @@ Copy-Item server/.env.example server/.env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 #    → paste the output as JWT_SECRET; set MONGODB_URI and ADMIN_* values in server/.env
 
-# 3. Start the API (terminal 1) → http://localhost:5000/api/v1/health
-npm run dev:server
-
-# 4. Start the SPA (terminal 2) → http://localhost:5173 (Vite proxies /api to :5000)
-npm run dev:client
+# 3. Start MongoDB (local service or Atlas), then start API + SPA together
+#    API: http://localhost:5000 · SPA: http://localhost:5173 (Vite proxies /api to :5000)
+npm run dev
 ```
 
-`.env.example` placeholders are intentionally rejected at startup until replaced. `/api/v1/health` returns `200 {"data":{"status":"ok","database":"connected"}}` only while MongoDB is connected; otherwise it returns `503 SERVICE_UNAVAILABLE` (Express itself may still be running). Full environment reference, test environment, scripts, and troubleshooting: [docs/10-setup-and-deployment.md](docs/10-setup-and-deployment.md).
+`npm run dev` runs the API and the SPA in one terminal and stops both with `Ctrl+C`. Prefer separate terminals? Use `npm run dev:server` and `npm run dev:client` instead. `npm run dev` checks for installed dependencies and `server/.env` before starting and tells you what is missing.
+
+`.env.example` placeholders are intentionally rejected at startup until replaced. The SPA is served at `/`; `/api/v1/health` returns `200 {"data":{"status":"ok","database":"connected"}}` only while MongoDB is connected; otherwise it returns `503 SERVICE_UNAVAILABLE` (Express itself may still be running). Full environment reference, test environment, scripts, and troubleshooting: [docs/10-setup-and-deployment.md](docs/10-setup-and-deployment.md).
 
 ## Verification
 
@@ -66,6 +66,7 @@ Job-Portal/
 ├── README.md · PRODUCT.md · GLOSSARY.md
 ├── docs/                       # Phase 0 baseline documentation + ADRs (DESIGN.md pending approval)
 ├── package.json                # root orchestration scripts only; no root dependencies
+├── scripts/dev.mjs             # root `npm run dev` launcher (starts API + SPA, stops both)
 ├── server/                     # Express REST API
 │   ├── src/
 │   │   ├── app.js · server.js

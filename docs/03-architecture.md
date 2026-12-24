@@ -262,7 +262,8 @@ Module files follow a consistent pattern (`*.model.js`, `*.module.js`, `*.contro
 
 ```text
 Job-Portal/
-├── package.json                      # root orchestration scripts only (install:all, dev:*, build, test, lint, format:check, verify)
+├── package.json                      # root orchestration scripts only (install:all, dev, dev:server, dev:client, build, test, lint, format:check, verify)
+├── scripts/dev.mjs                   # root `npm run dev` launcher: starts API + SPA, preflights deps/env, stops both on exit/Ctrl+C
 ├── .nvmrc · .editorconfig · .gitattributes · .gitignore · .prettierrc.json · .prettierignore
 ├── client/
 │   ├── index.html · vite.config.js · eslint.config.js · .env.example
